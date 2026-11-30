@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="수방 알리미">
+<title>강남 수방 알리미</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>window.SB_URL="https://xtqspgtzfqvlvototzej.supabase.co";window.SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0cXNwZ3R6ZnF2bHZvdG90emVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMTk0MzIsImV4cCI6MjExMTU5NTQzMn0.3bacL7uhLSvBXxwDN23MAwfgLFmiqsdVRrye3y88Hgg";</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 구청 현장 앱. 차분하고 정확, 경보만 크게.
+   IDEA: 빗물받이 상태판 — 지도 위 점 색이 곧 업무.
+   PICTURE: 강남역 일대 개념 지도와 상태 점.
+   COLOUR and TYPE: 흰 바탕, 파랑 #2F5BEA 주색, 빨강 경보, 회색 미관측; Noto Sans KR.
+   LAYOUT: 폰 한 열(최대 480px), 하단 탭 4개, 바텀시트. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f141c);--page:light-dark(#eef1f6,#080b10);--ink:light-dark(#111827,#eef1f6);--ink2:light-dark(#374151,#c3cad6);
+--sub:light-dark(#6b7280,#8c95a4);--line:light-dark(#e5e7eb,#232b38);--panel:light-dark(#f3f5f8,#161d28);
+--blue:#2f5bea;--lblue:light-dark(#eaf0fe,#16234a);--red:#d9483b;--lred:light-dark(#fcedeb,#3a1714);
+--amber:#c98a12;--lamber:light-dark(#fbf3e2,#33260b);--green:#1f9d63;--lgreen:light-dark(#e8f6ef,#0f2b1e);--gray:#9ca3af;
+--road:light-dark(#dde2ea,#273142);--road2:light-dark(#cfd6e1,#334058);--mapbg:light-dark(#f6f7f9,#121924)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--page);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;padding-bottom:96px}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 18px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;font-weight:900;flex:1;letter-spacing:-.3px}
+header h1 small{display:block;font-size:12px;font-weight:500;color:var(--sub);letter-spacing:0}
+.seg{display:flex;background:var(--panel);border-radius:22px;padding:3px}
+.seg button{border:0;background:none;color:var(--sub);font:700 14px inherit;font-family:inherit;padding:8px 14px;border-radius:19px;min-height:38px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+main{padding:14px 16px}
+h2{font-size:21px;margin:6px 0 12px;letter-spacing:-.3px}
+h3{font-size:16px;margin:0}
+.card{background:var(--panel);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--sub);font-size:13px}
+.tiny{color:var(--sub);font-size:12px}
+.pill{display:inline-block;border-radius:14px;padding:2px 11px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.p-urgent{background:var(--red)}.p-need{background:var(--red)}.p-done{background:var(--blue)}.p-none{background:var(--gray)}.p-warn{background:var(--amber)}
+.banner{display:flex;gap:12px;align-items:center;border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.dot{width:14px;height:14px;border-radius:7px;flex:none}
+.big{font-size:28px;font-weight:900;letter-spacing:-.5px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{background:var(--bg);border-radius:12px;padding:8px 10px;text-align:center}
+.stat b{display:block;font-size:22px}
+details.card summary{cursor:pointer;list-style:none;font-weight:700}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"펼치기";float:right;font-size:12px;color:var(--sub);font-weight:500}
+details[open].card summary::after{content:"접기"}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td{padding:6px 2px;border-top:1px solid var(--line)}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px inherit;font-family:inherit;cursor:pointer;margin-bottom:10px;padding:0 14px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.btn.sel{border-color:var(--red);background:var(--lred);color:var(--red);font-weight:700}
+.btn:focus-visible,.seg button:focus-visible,nav button:focus-visible,.item:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.btn:disabled{opacity:.45}
+select,input[type=text]{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px inherit;font-family:inherit;padding:0 12px;margin-bottom:10px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg);border-top:1px solid var(--line);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--sub);font:500 12px inherit;font-family:inherit;padding:10px 0 12px;min-height:60px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--blue);font-weight:700}
+nav svg{width:24px;height:24px}
+.fig{position:relative;border-radius:18px;overflow:hidden;background:var(--mapbg);border:1px solid var(--line)}
+.fig svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2);margin:8px 2px 12px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.sheet{position:fixed;left:50%;transform:translate(-50%,105%);bottom:0;width:100%;max-width:480px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.18);z-index:40;padding:10px 18px 28px;transition:transform .28s ease;max-height:82vh;overflow:auto}
+.sheet.open{transform:translate(-50%,0)}
+.grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:35;display:none}.scrim.open{display:block}
+.item{display:block;width:100%;text-align:left;border:0;background:var(--panel);color:var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit;cursor:pointer}
+.item.dim{opacity:.7}
+.beams{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}
+.box{position:relative;height:110px;border:3px solid var(--ink2);border-top:9px solid var(--ink);background:var(--bg)}
+.box .fill{position:absolute;left:0;right:0;bottom:0;background:#8b7355}
+.box .s{position:absolute;left:0;width:14px;height:12px;background:var(--ink)}
+.box .r{position:absolute;right:0;width:6px;height:16px;background:#f2b705}
+.box .b{position:absolute;left:16px;right:8px;height:3px}
+.photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:block;margin:6px 0 10px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:24px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.note{font-size:12px;color:var(--sub);margin:4px 2px 14px}
+.chk{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--blue)}
+.modebar{font-size:12px;border-radius:12px;padding:8px 12px;margin-bottom:12px;background:var(--lamber);color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>스마트 수방 알리미<small>강남구 · 빗물받이 연동 시제품</small></h1>
+    <div class="seg" role="tablist" aria-label="모드">
+      <button id="mCit" class="on" type="button">시민</button>
+      <button id="mWrk" type="button">미화원</button>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+<nav>
+  <button id="tHome" class="on" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
+  <button id="tMap" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>지도</button>
+  <button id="tRep" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>QR 신고</button>
+  <button id="tTask" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>점검</button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grip"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// ---------------- 고정 데이터 ----------------
+const SNAP_AT = "2026-11-29 18:58";
+const PUMPS = [["대치",6.05,5.2,0,12],["대치1",5.24,6.63,0,4],["수서",0.76,10.4,0,4],["수서간이",0.76,10.47,0,5],["율현",0.3,12.2,0,5],["세곡간이",13.37,13.25,0,2],["아랫반간이",0.0,16.8,0,4],["대왕간이",0.8,14.4,0,5]];
+const SEWER = [["신사573-1",0.03,1.70],["신사548-1",0.15,1.74],["대치599",0.11,2.00],["대치316",0.09,2.50],["삼성172-104",0.116,3.00],["역삼833-4",1.81,2.37],["신사638-1",0.08,1.00],["신사660-1",0.70,2.50],["신사648-8",0.07,2.30],["청담105-6",0.17,2.50],["청담48-3",0.11,2.00],["청담34-7",0.04,2.00],["청담44-14",0.08,0.60],["일원641-1",0.0,2.00],["일원642-14",0.18,0.80],["역삼820-5",0.03,1.00],["일원738-1",0.16,1.20],["일원735",0.03,2.50],["수서714",0.26,3.50],["논현143-14",0.02,0.80],["수서501-6",0.25,2.50]];
+const RIVER = [["세곡천",0.09],["탄천2교",5.99],["대곡교",11.92],["여수대교",15.69],["잠수교",2.72],["청담대교",0.99],["대치교",1.43]];
+const RAIN = [["강남구청",0,877.0],["개포2동",0,820.5],["세곡동",0,940.5],["논현1동",0,831.0],["대치펌프장",0,866.0],["역삼1동",0,806.0],["대치4동",0,891.0],["일원본동",0,873.5],["수서펌프장",0,845.0],["삼성1동",0,809.0],["압구정동",0,868.5],["청담동",0,815.5],["도곡2동",0,843.0],["율현펌프장",0,893.0],["대치1펌프장",0,910.0]];
+// 빗물받이 (개념 지도 좌표, 위치·등급은 예시) [id, x, y, 도로·위치, GIS등급, 레이저, 마지막 점검(일 전)]
+const DRAINS = [
+ ["GN-YS-0001",196,262,"강남대로 · 강남역 남측",1,1,6],["GN-YS-0002",206,236,"강남대로 · 강남역 북측",1,1,9],
+ ["GN-YS-0003",172,272,"서초대로 · 강남역 서측",1,1,4],["GN-YS-0004",232,244,"테헤란로 · 강남역 동측",1,0,12],
+ ["GN-YS-0005",190,300,"강남대로 · 우성아파트 방향 1",1,1,8],["GN-YS-0006",186,338,"강남대로 · 우성아파트 방향 2",2,0,15],
+ ["GN-YS-0007",214,196,"강남대로 · 신논현 방향 1",2,1,10],["GN-YS-0008",222,150,"강남대로 · 신논현 방향 2",3,0,21],
+ ["GN-YS-0009",268,236,"테헤란로 · 역삼 방향 1",2,0,7],["GN-YS-0010",306,228,"테헤란로 · 역삼 방향 2",2,0,13],
+ ["GN-YS-0011",346,220,"테헤란로 · 역삼역 서측",3,0,18],["GN-YS-0012",130,282,"서초대로 · 서초 방향 1",2,0,11],
+ ["GN-YS-0013",88,290,"서초대로 · 서초 방향 2",3,0,26],["GN-YS-0014",250,240,"테헤란로 · 버스정류장 앞",1,0,5],
+ ["GN-YS-0015",236,300,"역삼로 · 이면도로 1",2,0,40],["GN-YS-0016",276,330,"역삼로 · 이면도로 2",3,0,52],
+ ["GN-YS-0017",320,312,"역삼로 · 이면도로 3",4,0,9],["GN-YS-0018",160,206,"서초 이면도로 · 북측",3,0,36],
+ ["GN-YS-0019",318,150,"논현로 · 북측",4,0,14],["GN-YS-0020",324,380,"논현로 · 남측",4,0,20],
+ ["GN-YS-0021",182,400,"강남대로 · 남측 3",3,0,16],["GN-YS-0022",130,70,"봉은사로 · 서측",5,0,23],
+ ["GN-YS-0023",270,64,"봉은사로 · 동측",5,0,45],["GN-YS-0024",246,420,"이면도로 · 남측",4,0,19]];
+const DAY = 864e5, BOOT = Date.now();
+const D = {}; DRAINS.forEach(r=>D[r[0]]={id:r[0],x:r[1],y:r[2],name:r[3],grade:r[4],laser:!!r[5],base:BOOT-r[6]*DAY});
+
+// ---------------- 상태 저장소 ----------------
+const S = {mode:"cit",tab:"home",shared:false,ro:false,loaded:false,simOpen:false,simD:"GN-YS-0001"};
+const SH = {reports:[],actions:[],sensors:{},raining:false}, LO = {reports:[],actions:[],sensors:{},raining:false};
+const useLocal=()=>!S.shared||S.ro;
+const REP=()=>S.shared?SH.reports.concat(S.ro?LO.reports:[]):LO.reports;
+const ACT=()=>S.shared?SH.actions.concat(S.ro?LO.actions:[]):LO.actions;
+const SEN=()=>S.shared?Object.assign({},SH.sensors,S.ro?LO.sensors:{}):LO.sensors;
+const RAINING=()=>S.shared&&!S.ro?SH.raining:(S.shared?(LO.raining||SH.raining):LO.raining);
+const $ = id=>document.getElementById(id);
+const esc = v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okImg = v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:"";
+const num = v=>Number.isFinite(+v)?+v:0;
+let db=null;
+
+const LKEY="subang-local-v1";
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LKEY)||"null");if(j){LO.reports=j.reports||[];LO.actions=j.actions||[];LO.sensors=j.sensors||{};LO.raining=!!j.raining;}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(LO))}catch(e){}}
+
+async function write(kind,body,id){
+  if(db){
+    try{
+      let r;
+      if(kind==="reports")r=await db.from("reports").insert(body);
+      else if(kind==="actions")r=await db.from("actions").insert(body);
+      else if(kind==="sensors")r=await db.from("sensors").upsert(Object.assign({drain:id},body));
+      else if(kind==="settings")r=await db.from("settings").upsert({id:1,raining:!!body.raining});
+      if(r&&r.error)throw r.error;
+      await pull(kind==="settings"?"settings":kind);
+      return true;
+    }catch(e){toast("저장에 실패했습니다. 인터넷 연결을 확인해 주세요.");return false;}
+  }
+  // 기기 저장
+  if(kind==="reports")LO.reports.push(body);
+  else if(kind==="actions")LO.actions.push(body);
+  else if(kind==="sensors")LO.sensors[id]=body;
+  else if(kind==="settings")LO.raining=!!body.raining;
+  saveLocal();render();return true;
+}
+
+// ---------------- 상태 계산 ----------------
+function info(id){
+  const d=D[id], reps=REP().filter(r=>r.drain===id), acts=ACT().filter(a=>a.drain===id), raining=RAINING();
+  const lastAct=Math.max(0,...acts.map(a=>num(a.at))), lastRep=Math.max(0,...reps.map(r=>num(r.at)));
+  const open=reps.filter(r=>num(r.at)>lastAct);
+  const sen=SEN()[id]; const senNew=sen&&num(sen.at)>lastAct;
+  const blockHigh=d.laser&&senNew&&sen.high, blockLow=d.laser&&senNew&&(sen.low||sen.high);
+  let st="done",cause="",who="";
+  if(blockLow&&!raining){st=blockHigh?"urgent":"need";cause=blockHigh?"레이저: 내부 60% 이상 참":"레이저: 내부 30% 이상 참";who="기동반";}
+  if(open.length){ if(st==="done"){st="need";who="미화원";} cause=(cause?cause+" · ":"")+"QR 신고 "+open.length+"건"; if(who==="기동반")who="기동반 + 미화원"; }
+  const touch=Math.max(d.base,lastAct,lastRep,sen?num(sen.at):0);
+  if(st==="done"&&Date.now()-touch>30*DAY){st="none";cause="30일 넘게 기록 없음";who="미화원";}
+  const hold=d.laser&&senNew&&blockLow&&raining;
+  return {d,st,cause,who,open,reps,acts,lastAct,sen,hold,touch};
+}
+const ST={urgent:["긴급","p-urgent","var(--red)"],need:["점검 필요","p-need","var(--red)"],done:["처리 완료","p-done","var(--blue)"],none:["관측 없음","p-none","var(--gray)"]};
+const pill=st=>`<span class="pill ${ST[st][1]}">${ST[st][0]}</span>`;
+function ago(t){t=num(t);if(!t)return "기록 없음";const m=Math.round((Date.now()-t)/6e4);if(m<1)return "방금";if(m<60)return m+"분 전";const h=Math.round(m/60);if(h<24)return h+"시간 전";return Math.round(h/24)+"일 전";}
+function all(){return DRAINS.map(r=>info(r[0]));}
+
+// ---------------- 화면 ----------------
+function home(){
+  const L=all(), c={urgent:0,need:0,done:0,none:0}; L.forEach(i=>c[i.st]++);
+  const sw=SEWER.map(s=>({n:s[0],v:s[1],h:s[2],p:Math.round(s[1]/s[2]*100)})).sort((a,b)=>b.p-a.p);
+  const warn=sw.filter(s=>s.p>=60);
+  const run=PUMPS.reduce((a,p)=>a+p[3],0), tot=PUMPS.reduce((a,p)=>a+p[4],0);
+  const maxRain=Math.max(...RAIN.map(r=>r[1]));
+  const bad=c.urgent+c.need;
+  const ban = warn.length
+    ? `<div class="banner" style="background:var(--lamber)"><div class="dot" style="background:var(--amber)"></div><div><b>하수관로 ${warn.length}곳 주의</b><div class="muted">${esc(warn.map(w=>w.n+" "+w.p+"%").join(", "))} · 비가 없는 날이라 센서나 퇴적 확인이 필요해요</div></div></div>`
+    : `<div class="banner" style="background:var(--lgreen)"><div class="dot" style="background:var(--green)"></div><div><b>현재 침수 위험 없음</b><div class="muted">하수관로·하천 정상 범위</div></div></div>`;
+  return `${S.mode==="wrk"?`<div class="modebar">미화원 모드입니다. 아래 '점검' 탭에서 오늘 처리할 빗물받이를 확인하세요.</div>`:""}
+  ${ban}
+  <div class="card" style="background:var(--lblue)">
+    <div class="row"><h3 style="color:var(--blue)">우리 동네 빗물받이</h3><span class="tiny">강남역 일대 ${DRAINS.length}곳</span></div>
+    <div class="stats"><div class="stat"><b style="color:var(--red)">${bad}</b><span class="tiny">점검 필요</span></div><div class="stat"><b style="color:var(--blue)">${c.done}</b><span class="tiny">처리 완료</span></div><div class="stat"><b style="color:var(--gray)">${c.none}</b><span class="tiny">관측 없음</span></div></div>
+    <button class="btn primary" style="margin:12px 0 0" id="goMap" type="button">지도에서 보기</button>
+  </div>
+  <div class="card"><div class="row"><h3>하수관로 수위</h3><span class="tiny">21곳 · 관 높이 대비</span></div>
+    ${sw.slice(0,3).map(s=>`<div style="margin-top:10px"><div class="row"><span>${esc(s.n)} <b>${s.v.toFixed(2)}m</b> <span class="tiny">/ ${s.h.toFixed(2)}m</span></span><span class="pill ${s.p>=80?"p-urgent":s.p>=60?"p-warn":"p-done"}">${s.p}%</span></div><div class="bar"><i style="width:${Math.min(100,s.p)}%;background:${s.p>=60?"var(--amber)":"var(--blue)"}"></i></div></div>`).join("")}
+    <details style="margin-top:8px"><summary class="tiny" style="cursor:pointer">21곳 모두 보기</summary><table>${sw.map(s=>`<tr><td>${esc(s.n)}</td><td class="n">${s.v.toFixed(2)} / ${s.h.toFixed(2)}m</td><td class="n">${s.p}%</td></tr>`).join("")}</table></details>
+  </div>
+  <div class="card"><div class="row"><h3>하천 수위</h3><span class="tiny">7곳</span></div><table>${RIVER.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1].toFixed(2)}m</td></tr>`).join("")}</table></div>
+  <div class="card"><div class="row"><h3>빗물펌프장</h3><span class="tiny">8곳</span></div><div style="margin-top:6px">가동 <span class="big">${run}</span> / ${tot}대</div>
+    <details style="margin-top:6px"><summary class="tiny" style="cursor:pointer">펌프장별 보기</summary><table>${PUMPS.map(p=>`<tr><td>${esc(p[0])}</td><td class="n">내 ${p[1].toFixed(2)} · 외 ${p[2].toFixed(2)}m</td><td class="n">${p[3]}/${p[4]}대</td></tr>`).join("")}</table></details></div>
+  <div class="card"><div class="row"><h3>강우량</h3><span class="tiny">우량계 15곳</span></div><div style="margin-top:6px">금일 최대 <span class="big">${maxRain.toFixed(1)}</span> mm</div>
+    <details style="margin-top:6px"><summary class="tiny" style="cursor:pointer">우량계별 보기</summary><table>${RAIN.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">금일 ${r[1].toFixed(1)}mm</td><td class="n">누계 ${r[2].toFixed(1)}</td></tr>`).join("")}</table></details></div>
+  <p class="note">관측값: 강남구 스마트 수방 알리미 화면 ${SNAP_AT} 기준(자동 갱신 아님). 하수관로 두 번째 값은 관 높이로 추정한 값입니다. 빗물받이 위치·번호·등급은 시제품용 예시입니다.</p>`;
+}
+
+function mapSvg(sel){
+  const roads=`<g fill="none" stroke-linecap="round">
+   <path d="M0 70 L400 64" stroke="var(--road)" stroke-width="12"/>
+   <path d="M320 0 L326 520" stroke="var(--road)" stroke-width="12"/>
+   <path d="M200 380 L400 322" stroke="var(--road)" stroke-width="10"/>
+   <path d="M150 206 L200 196" stroke="var(--road)" stroke-width="8"/>
+   <path d="M200 420 L300 410" stroke="var(--road)" stroke-width="8"/>
+   <path d="M228 0 L182 520" stroke="var(--road2)" stroke-width="22"/>
+   <path d="M0 296 L200 252 L400 214" stroke="var(--road2)" stroke-width="20"/></g>
+   <ellipse cx="196" cy="290" rx="70" ry="46" fill="var(--red)" opacity=".08"/>
+   <circle cx="200" cy="252" r="20" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="4 4"/>
+   <g font-size="11" fill="var(--sub)" font-family="Noto Sans KR">
+   <text x="234" y="22">강남대로</text><text x="336" y="206">테헤란로</text><text x="8" y="282">서초대로</text>
+   <text x="8" y="58">봉은사로</text><text x="332" y="470">논현로</text><text x="330" y="312">역삼로</text>
+   <text x="212" y="282" font-weight="700" fill="var(--ink2)">강남역</text><text x="22" y="362" fill="var(--red)">상습 침수 구간(개념)</text></g>`;
+  const dots=all().map(i=>{const c=ST[i.st][2];const s=i.d.id===sel;
+    return `<g data-id="${esc(i.d.id)}" style="cursor:pointer">${(i.st==="urgent")?`<circle cx="${i.d.x}" cy="${i.d.y}" r="17" fill="none" stroke="var(--red)" stroke-opacity=".5" stroke-width="3"/>`:""}
+    <circle cx="${i.d.x}" cy="${i.d.y}" r="${s?13:10}" fill="${c}" stroke="var(--bg)" stroke-width="3"/>${i.d.laser?`<circle cx="${i.d.x}" cy="${i.d.y}" r="3" fill="#fff"/>`:""}
+    <circle cx="${i.d.x}" cy="${i.d.y}" r="22" fill="transparent"/></g>`}).join("");
+  return `<svg viewBox="0 0 400 480" role="img" aria-label="강남역 일대 빗물받이 개념 지도"><rect width="400" height="480" fill="var(--mapbg)"/>${roads}${dots}</svg>`;
+}
+function map(){
+  return `<h2>빗물받이 지도</h2>
+  <div class="fig" id="mapFig">${mapSvg()}</div>
+  <div class="legend"><span style="--c:var(--red)">점검 필요 · 긴급</span><span style="--c:var(--blue)">처리 완료</span><span style="--c:var(--gray)">관측 없음</span><span style="--c:var(--blue)">가운데 흰 점 = 레이저 설치</span></div>
+  <p class="note">점을 누르면 상세가 열립니다. 도로 배치는 개념 지도이고 빗물받이 위치는 예시입니다.</p>`;
+}
+
+let repDrain="", repLevel=0, repPhoto="";
+function report(){
+  const d=D[repDrain];
+  return `<h2>QR 신고</h2>
+  <p class="muted" style="margin-top:-6px">빗물받이 옆 QR을 폰 카메라로 찍으면 이 화면이 번호가 채워진 채로 열립니다. QR이 없으면 아래에서 고르세요.</p>
+  <label class="tiny" for="selD">빗물받이</label>
+  <select id="selD"><option value="">빗물받이 선택</option>${DRAINS.map(r=>`<option value="${esc(r[0])}" ${r[0]===repDrain?"selected":""}>${esc(r[0]+" · "+r[3])}</option>`).join("")}</select>
+  ${d?`<div class="card"><div class="row"><b>${esc(d.id)}</b>${pill(info(d.id).st)}</div><div class="muted">${esc(d.name)} · 우선순위 ${d.grade}등급</div></div>`:""}
+  <h3 style="margin:14px 0 8px">덮개 위가 얼마나 덮였나요?</h3>
+  ${["조금 (30% 미만)","절반 정도 (30~60%)","거의 다 덮임 (60% 이상)"].map((t,i)=>`<button type="button" class="btn ${repLevel===i+1?"sel":""}" data-lv="${i+1}">${t}</button>`).join("")}
+  <label class="btn" for="ph" style="background:var(--panel);border-color:var(--panel)">${repPhoto?"사진 1장 첨부됨 · 바꾸기":"사진 첨부 (선택)"}</label>
+  <input id="ph" type="file" accept="image/*" capture="environment" hidden>
+  ${repPhoto?`<img class="photo" alt="첨부한 사진" src="${okImg(repPhoto)}">`:""}
+  <button type="button" class="btn primary" id="send" ${repDrain&&repLevel?"":"disabled"}>신고하기</button>
+  <p class="note">신고는 담당 환경미화원 점검 목록에 바로 올라갑니다. 같은 빗물받이 신고는 하나로 묶고 건수만 올립니다.</p>`;
+}
+
+function tasks(){
+  const L=all().filter(i=>i.st!=="done").sort((a,b)=>{const o={urgent:0,need:1,none:2};return o[a.st]-o[b.st]||a.d.grade-b.d.grade||b.open.length-a.open.length||a.touch-b.touch;});
+  return `<h2>오늘 점검 목록</h2>
+  <p class="muted" style="margin-top:-6px">정렬: 긴급 → GIS 등급 → 신고 수 → 오래된 순 · ${L.length}건</p>
+  ${L.length?L.map((i,k)=>`<button type="button" class="item" data-open="${esc(i.d.id)}"><div class="row"><b>${k+1}. ${esc(i.d.id)}</b>${pill(i.st)}</div><div style="font-size:14px;color:var(--ink2)">${esc(i.d.name)} · ${i.d.grade}등급</div><div class="tiny">${esc(i.cause)} · 담당 ${esc(i.who)}${i.hold?" · 비 오는 중(판정 보류)":""}</div></button>`).join(""):`<div class="card">처리할 빗물받이가 없습니다.</div>`}
+  <details class="card" id="simBox" style="margin-top:16px" ${S.simOpen?"open":""}><summary>레이저 센서 시뮬레이션</summary>
+   <p class="tiny">실제 센서 대신 신호를 넣어 판정 규칙을 시험합니다. 흰 점이 있는 빗물받이만 해당합니다.</p>
+   <select id="simD">${DRAINS.filter(r=>r[5]).map(r=>`<option value="${esc(r[0])}" ${S.simD===r[0]?"selected":""}>${esc(r[0]+" · "+r[3])}</option>`).join("")}</select>
+   <button type="button" class="btn" data-sim="0">두 빔 모두 돌아옴 (깨끗)</button>
+   <button type="button" class="btn" data-sim="1">하단 빔 가림 (30% 이상)</button>
+   <button type="button" class="btn" data-sim="2">두 빔 모두 가림 (60% 이상)</button>
+   <label class="chk"><input type="checkbox" id="rainT" ${RAINING()?"checked":""}> 비 오는 중 (가림 알림 보류)</label>
+  </details>`;
+}
+
+function beamsHtml(i){
+  const s=i.sen&&num(i.sen.at)>i.lastAct?i.sen:{low:false,high:false};
+  const fill=s.high?70:s.low?38:6;
+  const beam=(top,bl)=>`<div class="s" style="top:${top}px"></div><div class="r" style="top:${top-2}px"></div><div class="b" style="top:${top+5}px;background:${bl?"var(--red)":"var(--blue)"};${bl?"right:auto;width:22px":""}"></div>`;
+  return `<div class="beams"><div class="box"><div class="fill" style="height:${fill}%"></div>${beam(34,s.high)}${beam(66,s.low||s.high)}</div>
+  <div style="font-size:14px;line-height:1.8"><b>내부 레이저</b><br>상단 빔(60%) <b style="color:${s.high?"var(--red)":"var(--blue)"}">${s.high?"가림":"정상"}</b><br>하단 빔(30%) <b style="color:${s.low||s.high?"var(--red)":"var(--blue)"}">${s.low||s.high?"가림":"정상"}</b><br><span class="tiny">신호 ${ago(i.sen&&i.sen.at)}${i.hold?" · 비 오는 중이라 판정 보류":""}</span></div></div>`;
+}
+function sheetFor(id){
+  const i=info(id); if(!i.d)return;
+  const reps=i.reps.slice().sort((a,b)=>num(b.at)-num(a.at)).slice(0,3), acts=i.acts.slice().sort((a,b)=>num(b.at)-num(a.at)).slice(0,2);
+  const lv=["","조금","절반","거의 다"];
+  $("sheetBody").innerHTML=`<div class="row"><div><h3 style="font-size:20px">${esc(i.d.id)}</h3><div class="muted">${esc(i.d.name)} · 우선순위 ${i.d.grade}등급</div></div>${pill(i.st)}</div>
+  ${i.cause?`<div class="card" style="margin-top:12px;background:${i.st==="done"?"var(--lblue)":"var(--lred)"}"><b>${esc(i.cause)}</b><div class="tiny">담당: ${esc(i.who||"-")}</div></div>`:""}
+  ${i.d.laser?`<div class="card" style="margin-top:12px">${beamsHtml(i)}</div>`:`<p class="tiny" style="margin:10px 0">레이저 미설치 지점 (QR 신고로만 관리)</p>`}
+  <div class="card"><b>최근 기록</b>
+   ${acts.map(a=>`<div style="margin-top:8px;font-size:14px">처리 · ${esc(a.kind==="inside"?"내부 흡입 청소":"덮개 위 제거")} <span class="tiny">${ago(a.at)}</span></div>${okImg(a.photo)?`<img class="photo" alt="처리 후 사진" src="${okImg(a.photo)}">`:""}`).join("")}
+   ${reps.map(r=>`<div style="margin-top:8px;font-size:14px">신고 · ${esc(lv[num(r.level)]||"-")} 덮임 <span class="tiny">${ago(r.at)}</span></div>${okImg(r.photo)?`<img class="photo" alt="신고 사진" src="${okImg(r.photo)}">`:""}`).join("")}
+   ${!acts.length&&!reps.length?`<div class="tiny" style="margin-top:6px">앱 기록 없음 · 마지막 점검 ${ago(i.d.base)}</div>`:""}
+  </div>
+  ${S.mode==="wrk"&&i.st!=="done"?actionForm(i):`<button type="button" class="btn primary" data-rep="${esc(i.d.id)}">이 빗물받이 신고하기</button>`}
+  <button type="button" class="btn" id="closeS">닫기</button>`;
+  $("sheet").classList.add("open");$("scrim").classList.add("open");
+}
+let actPhoto="";
+function actionForm(i){
+  const inside=i.who.includes("기동반");
+  const checks=inside?["덮개 열고 흡입 청소","쌓인 흙·쓰레기 반출",...(i.d.laser?["렌즈 · 반사판 닦기"]:[])]:["덮개 위 쓰레기 · 낙엽 제거","덮개 틈 막힘 없음 확인"];
+  return `<div class="card" style="background:var(--lblue)"><b style="color:var(--blue)">처리 기록 · ${inside?"내부 청소":"덮개 위 제거"}</b>
+  ${checks.map((c,k)=>`<label class="chk"><input type="checkbox" class="ck" value="${esc(c)}">${esc(c)}</label>`).join("")}
+  <label class="btn" for="aph" style="margin-top:6px">${actPhoto?"처리 후 사진 첨부됨 · 바꾸기":"처리 후 사진 (선택)"}</label><input id="aph" type="file" accept="image/*" capture="environment" hidden>
+  <button type="button" class="btn primary" id="saveA" data-id="${esc(i.d.id)}" data-kind="${inside?"inside":"top"}" data-n="${checks.length}" disabled>저장하고 처리 완료</button></div>`;
+}
+function closeSheet(){$("sheet").classList.remove("open");$("scrim").classList.remove("open");actPhoto="";}
+
+function render(){
+  const v=$("view");
+  const mode=S.shared?(S.offline?`<div class="modebar">서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.</div>`:""):(S.loaded?`<div class="modebar">기기 저장 모드: 기록이 이 기기 브라우저에만 남습니다. 서버 연결 전입니다.</div>`:"");
+  v.innerHTML=mode+(S.tab==="home"?home():S.tab==="map"?map():S.tab==="rep"?report():tasks());
+  ["tHome","tMap","tRep","tTask"].forEach((b,k)=>$(b).classList.toggle("on",["home","map","rep","task"][k]===S.tab));
+  $("mCit").classList.toggle("on",S.mode==="cit");$("mWrk").classList.toggle("on",S.mode==="wrk");
+}
+function go(tab){S.tab=tab;render();window.scrollTo(0,0);}
+let tt;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),2600);}
+
+function shrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.6));};im.onerror=()=>res("");im.src=fr.result;};fr.onerror=()=>res("");fr.readAsDataURL(file);});}
+
+// ---------------- 이벤트 ----------------
+$("tHome").onclick=()=>go("home");$("tMap").onclick=()=>go("map");$("tRep").onclick=()=>go("rep");$("tTask").onclick=()=>go("task");
+$("mCit").onclick=()=>{S.mode="cit";render();};$("mWrk").onclick=()=>{S.mode="wrk";go("task");};
+$("scrim").onclick=closeSheet;
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,g[data-id]"); if(!t)return;
+  if(t.id==="goMap")return go("map");
+  if(t.dataset.id&&t.tagName.toLowerCase()==="g")return sheetFor(t.dataset.id);
+  if(t.dataset.open)return sheetFor(t.dataset.open);
+  if(t.id==="closeS")return closeSheet();
+  if(t.dataset.rep){repDrain=t.dataset.rep;repLevel=0;repPhoto="";closeSheet();return go("rep");}
+  if(t.dataset.lv){repLevel=+t.dataset.lv;return render();}
+  if(t.id==="send"&&repDrain&&repLevel){let last=0;try{last=+localStorage.getItem("rep-"+repDrain)||0}catch(e){}if(Date.now()-last<60000){toast("같은 빗물받이는 1분 뒤에 다시 신고할 수 있어요");return;}try{localStorage.setItem("rep-"+repDrain,Date.now())}catch(e){}t.disabled=true;const ok=await write("reports",{drain:repDrain,level:repLevel,photo:repPhoto,role:S.mode==="wrk"?"미화원":"시민",at:Date.now()});
+    if(ok){toast(repDrain+" 신고가 접수됐어요");repLevel=0;repPhoto="";const id=repDrain;go("map");setTimeout(()=>sheetFor(id),300);}else t.disabled=false;return;}
+  if(t.dataset.sim!==undefined){const id=$("simD").value,k=+t.dataset.sim;await write("sensors",{low:k>=1,high:k===2,at:Date.now()},id);toast(id+" 레이저 신호 입력");return;}
+  if(t.id==="saveA"){t.disabled=true;const ck=[...document.querySelectorAll(".ck:checked")].map(c=>c.value);const id=t.dataset.id;
+    const ok=await write("actions",{drain:id,kind:t.dataset.kind,checks:ck,photo:actPhoto,at:Date.now()});
+    if(ok&&D[id].laser)await write("sensors",{low:false,high:false,at:Date.now()+1},id);
+    if(ok){closeSheet();toast(id+" 처리 완료로 바뀌었어요");render();}else t.disabled=false;return;}
+});
+document.addEventListener("change",async e=>{
+  const t=e.target;
+  if(t.id==="selD"){repDrain=t.value;return render();}
+  if(t.id==="simD"){S.simD=t.value;return;}
+  if(t.id==="ph"&&t.files[0]){repPhoto=await shrink(t.files[0]);return render();}
+  if(t.id==="aph"&&t.files[0]){actPhoto=await shrink(t.files[0]);const id=document.getElementById("saveA").dataset.id;sheetFor(id);return;}
+  if(t.classList.contains("ck")){const n=document.querySelectorAll(".ck:checked").length;$("saveA").disabled=n<1;return;}
+  if(t.id==="rainT"){await write("settings",{raining:t.checked});toast(t.checked?"비 오는 중: 가림 알림을 보류합니다":"비 그침: 가림이 남아 있으면 점검 필요");return;}
+});
+function route(){const h=(location.hash||"").slice(1);
+  if(/^d-GN-YS-\d{4}$/.test(h)&&D[h.slice(2)]){repDrain=h.slice(2);repLevel=0;S.mode="cit";go("rep");}
+  else if(h==="worker"){S.mode="wrk";go("task");}else if(h==="map")go("map");}
+window.addEventListener("hashchange",route);
+document.addEventListener("toggle",e=>{if(e.target.id==="simBox")S.simOpen=e.target.open;},true);
+
+// ---------------- 시작 ----------------
+loadLocal(); render(); route();
+let pulling={};
+async function pull(tb){
+  if(!db||pulling[tb])return; pulling[tb]=true;
+  try{
+    const {data,error}=await db.from(tb).select("*").order(tb==="settings"?"id":(tb==="sensors"?"drain":"at"),{ascending:true}).limit(2000);
+    if(error)throw error;
+    const clean=o=>({drain:String(o.drain||""),level:num(o.level),photo:okImg(o.photo),role:String(o.role||""),at:num(o.at),kind:o.kind==="inside"?"inside":"top",checks:Array.isArray(o.checks)?o.checks.map(String):[]});
+    if(tb==="reports")SH.reports=data.map(clean).filter(r=>D[r.drain]);
+    if(tb==="actions")SH.actions=data.map(clean).filter(r=>D[r.drain]);
+    if(tb==="sensors"){const o={};data.forEach(v=>{if(D[v.drain])o[v.drain]={low:!!v.low,high:!!v.high,at:num(v.at)};});SH.sensors=o;}
+    if(tb==="settings")SH.raining=!!(data[0]&&data[0].raining);
+    S.offline=false;
+  }catch(e){S.offline=true;}
+  pulling[tb]=false; render();
+}
+(async()=>{
+  const ok=window.supabase&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(window.SB_URL||"")&&(window.SB_KEY||"").length>20;
+  if(!ok){S.loaded=true;render();return;}
+  db=window.supabase.createClient(window.SB_URL,window.SB_KEY,{auth:{persistSession:false}});
+  S.shared=true;S.loaded=true;render();
+  const T=["reports","actions","sensors","settings"];
+  await Promise.all(T.map(pull));
+  try{db.channel("live").on("postgres_changes",{event:"*",schema:"public"},p=>{if(T.includes(p.table))pull(p.table);}).subscribe();}catch(e){}
+  setInterval(()=>T.forEach(pull),15000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)T.forEach(pull);});
+})();
+}
+</script>
+</body>
+</html>
