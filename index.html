@@ -87,6 +87,8 @@ nav svg{width:24px;height:24px}
 .note{font-size:12px;color:var(--sub);margin:4px 2px 14px}
 .chk{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px;cursor:pointer}
 .chk input{width:24px;height:24px;accent-color:var(--blue)}
+.pin{width:100%;font-size:24px;letter-spacing:8px;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0 4px;background:var(--bg);color:var(--ink)}
+.danger{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
 .modebar{font-size:12px;border-radius:12px;padding:8px 12px;margin-bottom:12px;background:var(--lamber);color:var(--ink2)}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
 </style>
@@ -138,6 +140,7 @@ const DAY = 864e5, BOOT = Date.now();
 const D = {}; DRAINS.forEach(r=>D[r[0]]={id:r[0],x:r[1],y:r[2],name:r[3],grade:r[4],laser:!!r[5],base:BOOT-r[6]*DAY});
 
 // ---------------- 상태 저장소 ----------------
+const WRK_H = "8af7b92841251f1805d1869fb6bce0f16bdc5f73a9a7ce5fc522349f882a6099";
 const S = {mode:"cit",tab:"home",shared:false,ro:false,loaded:false,simOpen:false,simD:"GN-YS-0001"};
 const SH = {reports:[],actions:[],sensors:{},raining:false}, LO = {reports:[],actions:[],sensors:{},raining:false};
 const useLocal=()=>!S.shared||S.ro;
@@ -283,7 +286,11 @@ function tasks(){
    <button type="button" class="btn" data-sim="1">하단 빔 가림 (30% 이상)</button>
    <button type="button" class="btn" data-sim="2">두 빔 모두 가림 (60% 이상)</button>
    <label class="chk"><input type="checkbox" id="rainT" ${RAINING()?"checked":""}> 비 오는 중 (가림 알림 보류)</label>
-  </details>`;
+  </details>
+  <div class="card"><b>관리</b>
+   <p class="tiny">모든 신고·처리 기록·레이저 신호를 지웁니다. 되돌릴 수 없어요.</p>
+   <button type="button" class="btn" id="resetAll">기록 전체 초기화</button>
+   <button type="button" class="btn" id="lockW">이 기기에서 미화원 모드 잠그기</button></div>`;
 }
 
 function beamsHtml(i){
@@ -325,20 +332,39 @@ function render(){
   const mode=S.shared?(S.offline?`<div class="modebar">서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.</div>`:""):(S.loaded?`<div class="modebar">기기 저장 모드: 기록이 이 기기 브라우저에만 남습니다. 서버 연결 전입니다.</div>`:"");
   v.innerHTML=mode+(S.tab==="home"?home():S.tab==="map"?map():S.tab==="rep"?report():tasks());
   ["tHome","tMap","tRep","tTask"].forEach((b,k)=>$(b).classList.toggle("on",["home","map","rep","task"][k]===S.tab));
-  $("mCit").classList.toggle("on",S.mode==="cit");$("mWrk").classList.toggle("on",S.mode==="wrk");
+  $("tTask").style.display=S.mode==="wrk"?"":"none";$("mCit").classList.toggle("on",S.mode==="cit");$("mWrk").classList.toggle("on",S.mode==="wrk");
 }
-function go(tab){S.tab=tab;render();window.scrollTo(0,0);}
+function go(tab){if(tab==="task"&&S.mode!=="wrk")tab="home";S.tab=tab;render();window.scrollTo(0,0);}
 let tt;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("show"),2600);}
 
 function shrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.6));};im.onerror=()=>res("");im.src=fr.result;};fr.onerror=()=>res("");fr.readAsDataURL(file);});}
 
 // ---------------- 이벤트 ----------------
 $("tHome").onclick=()=>go("home");$("tMap").onclick=()=>go("map");$("tRep").onclick=()=>go("rep");$("tTask").onclick=()=>go("task");
-$("mCit").onclick=()=>{S.mode="cit";render();};$("mWrk").onclick=()=>{S.mode="wrk";go("task");};
+$("mCit").onclick=()=>{S.mode="cit";go(S.tab==="task"?"home":S.tab);};$("mWrk").onclick=()=>enterWrk();
+function unlocked(){try{return localStorage.getItem("wrk-ok")===WRK_H}catch(e){return false}}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function enterWrk(){
+  if(unlocked()){S.mode="wrk";return go("task");}
+  $("sheetBody").innerHTML=`<h2>미화원 모드</h2><p class="muted">담당자 비밀번호를 입력하세요.</p>
+  <input id="pinI" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="비밀번호">
+  <p class="tiny" id="pinE" style="color:var(--red);min-height:18px"></p>
+  <button type="button" class="btn primary" id="pinOk">들어가기</button><button type="button" class="btn" id="closeS">취소</button>`;
+  $("sheet").classList.add("open");$("scrim").classList.add("open");setTimeout(()=>{const p=$("pinI");p&&p.focus();},250);
+}
+async function tryPin(){const v=($("pinI").value||"").trim();if(!v)return;
+  if(await sha("subang:"+v)===WRK_H){try{localStorage.setItem("wrk-ok",WRK_H)}catch(e){}closeSheet();S.mode="wrk";go("task");toast("미화원 모드로 들어왔어요");}
+  else{$("pinE").textContent="비밀번호가 맞지 않아요";$("pinI").value="";$("pinI").focus();}}
+let resetArm=0;
 $("scrim").onclick=closeSheet;
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button,g[data-id]"); if(!t)return;
   if(t.id==="goMap")return go("map");
+  if(t.id==="pinOk")return tryPin();
+  if(t.id==="lockW"){try{localStorage.removeItem("wrk-ok")}catch(e){}S.mode="cit";go("home");return toast("미화원 모드를 잠갔어요");}
+  if(t.id==="resetAll"){if(S.mode!=="wrk")return;
+    if(Date.now()-resetArm>5000){resetArm=Date.now();t.textContent="정말 지울까요? 5초 안에 한 번 더 누르세요";t.classList.add("danger");return;}
+    resetArm=0;t.disabled=true;const ok=await resetAll();if(ok)toast("신고·처리 기록을 모두 지웠어요");render();return;}
   if(t.dataset.id&&t.tagName.toLowerCase()==="g")return sheetFor(t.dataset.id);
   if(t.dataset.open)return sheetFor(t.dataset.open);
   if(t.id==="closeS")return closeSheet();
@@ -352,6 +378,10 @@ document.addEventListener("click",async e=>{
     if(ok&&D[id].laser)await write("sensors",{low:false,high:false,at:Date.now()+1},id);
     if(ok){closeSheet();toast(id+" 처리 완료로 바뀌었어요");render();}else t.disabled=false;return;}
 });
+document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="pinI"&&e.key==="Enter")tryPin();});
+async function resetAll(){
+  if(db){try{const r=await db.rpc("reset_all");if(r.error)throw r.error;await Promise.all(["reports","actions","sensors","settings"].map(pull));return true;}catch(e){toast("초기화에 실패했어요. 인터넷 연결을 확인해 주세요.");return false;}}
+  LO.reports=[];LO.actions=[];LO.sensors={};LO.raining=false;try{saveLocal()}catch(e){}return true;}
 document.addEventListener("change",async e=>{
   const t=e.target;
   if(t.id==="selD"){repDrain=t.value;return render();}
@@ -363,7 +393,7 @@ document.addEventListener("change",async e=>{
 });
 function route(){const h=(location.hash||"").slice(1);
   if(/^d-GN-YS-\d{4}$/.test(h)&&D[h.slice(2)]){repDrain=h.slice(2);repLevel=0;S.mode="cit";go("rep");}
-  else if(h==="worker"){S.mode="wrk";go("task");}else if(h==="map")go("map");}
+  else if(h==="worker"){enterWrk();}else if(h==="map")go("map");}
 window.addEventListener("hashchange",route);
 document.addEventListener("toggle",e=>{if(e.target.id==="simBox")S.simOpen=e.target.open;},true);
 
