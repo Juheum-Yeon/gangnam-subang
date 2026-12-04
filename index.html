@@ -117,11 +117,12 @@ nav svg{width:24px;height:24px}
 <script>
 {
 // ---------------- 고정 데이터 ----------------
-const SNAP_AT = "2026-11-29 18:58";
-const PUMPS = [["대치",6.05,5.2,0,12],["대치1",5.24,6.63,0,4],["수서",0.76,10.4,0,4],["수서간이",0.76,10.47,0,5],["율현",0.3,12.2,0,5],["세곡간이",13.37,13.25,0,2],["아랫반간이",0.0,16.8,0,4],["대왕간이",0.8,14.4,0,5]];
-const SEWER = [["신사573-1",0.03,1.70],["신사548-1",0.15,1.74],["대치599",0.11,2.00],["대치316",0.09,2.50],["삼성172-104",0.116,3.00],["역삼833-4",1.81,2.37],["신사638-1",0.08,1.00],["신사660-1",0.70,2.50],["신사648-8",0.07,2.30],["청담105-6",0.17,2.50],["청담48-3",0.11,2.00],["청담34-7",0.04,2.00],["청담44-14",0.08,0.60],["일원641-1",0.0,2.00],["일원642-14",0.18,0.80],["역삼820-5",0.03,1.00],["일원738-1",0.16,1.20],["일원735",0.03,2.50],["수서714",0.26,3.50],["논현143-14",0.02,0.80],["수서501-6",0.25,2.50]];
-const RIVER = [["세곡천",0.09],["탄천2교",5.99],["대곡교",11.92],["여수대교",15.69],["잠수교",2.72],["청담대교",0.99],["대치교",1.43]];
-const RAIN = [["강남구청",0,877.0],["개포2동",0,820.5],["세곡동",0,940.5],["논현1동",0,831.0],["대치펌프장",0,866.0],["역삼1동",0,806.0],["대치4동",0,891.0],["일원본동",0,873.5],["수서펌프장",0,845.0],["삼성1동",0,809.0],["압구정동",0,868.5],["청담동",0,815.5],["도곡2동",0,843.0],["율현펌프장",0,893.0],["대치1펌프장",0,910.0]];
+let SNAP_AT = "2026-11-29 18:58";
+let PUMPS = [["대치",6.05,5.2,0,12],["대치1",5.24,6.63,0,4],["수서",0.76,10.4,0,4],["수서간이",0.76,10.47,0,5],["율현",0.3,12.2,0,5],["세곡간이",13.37,13.25,0,2],["아랫반간이",0.0,16.8,0,4],["대왕간이",0.8,14.4,0,5]];
+let SEWER = [["신사573-1",0.03,1.70],["신사548-1",0.15,1.74],["대치599",0.11,2.00],["대치316",0.09,2.50],["삼성172-104",0.116,3.00],["역삼833-4",1.81,2.37],["신사638-1",0.08,1.00],["신사660-1",0.70,2.50],["신사648-8",0.07,2.30],["청담105-6",0.17,2.50],["청담48-3",0.11,2.00],["청담34-7",0.04,2.00],["청담44-14",0.08,0.60],["일원641-1",0.0,2.00],["일원642-14",0.18,0.80],["역삼820-5",0.03,1.00],["일원738-1",0.16,1.20],["일원735",0.03,2.50],["수서714",0.26,3.50],["논현143-14",0.02,0.80],["수서501-6",0.25,2.50]];
+let RIVER = [["세곡천",0.09],["탄천2교",5.99],["대곡교",11.92],["여수대교",15.69],["잠수교",2.72],["청담대교",0.99],["대치교",1.43]];
+let LIVE = null; // 실시간 수신 시각(ms). null이면 아래 스냅샷 값
+let RAIN = [["강남구청",0,877.0],["개포2동",0,820.5],["세곡동",0,940.5],["논현1동",0,831.0],["대치펌프장",0,866.0],["역삼1동",0,806.0],["대치4동",0,891.0],["일원본동",0,873.5],["수서펌프장",0,845.0],["삼성1동",0,809.0],["압구정동",0,868.5],["청담동",0,815.5],["도곡2동",0,843.0],["율현펌프장",0,893.0],["대치1펌프장",0,910.0]];
 // 빗물받이 (개념 지도 좌표, 위치·등급은 예시) [id, x, y, 도로·위치, GIS등급, 레이저, 마지막 점검(일 전)]
 const DRAINS = [
  ["GN-YS-0001",196,262,"강남대로 · 강남역 남측",1,1,6],["GN-YS-0002",206,236,"강남대로 · 강남역 북측",1,1,9],
@@ -208,25 +209,26 @@ function home(){
   const maxRain=Math.max(...RAIN.map(r=>r[1]));
   const bad=c.urgent+c.need;
   const ban = warn.length
-    ? `<div class="banner" style="background:var(--lamber)"><div class="dot" style="background:var(--amber)"></div><div><b>하수관로 ${warn.length}곳 주의</b><div class="muted">${esc(warn.map(w=>w.n+" "+w.p+"%").join(", "))} · 비가 없는 날이라 센서나 퇴적 확인이 필요해요</div></div></div>`
+    ? `<div class="banner" style="background:var(--lamber)"><div class="dot" style="background:var(--amber)"></div><div><b>하수관로 ${warn.length}곳 주의</b><div class="muted">${esc(warn.map(w=>w.n+" "+w.p+"%").join(", "))} · ${maxRain>0?"비가 오고 있어 수위를 계속 지켜봐야 해요":"비가 없는데 수위가 높아 센서나 퇴적 확인이 필요해요"}</div></div></div>`
     : `<div class="banner" style="background:var(--lgreen)"><div class="dot" style="background:var(--green)"></div><div><b>현재 침수 위험 없음</b><div class="muted">하수관로·하천 정상 범위</div></div></div>`;
   return `${S.mode==="wrk"?`<div class="modebar">미화원 모드입니다. 아래 '점검' 탭에서 오늘 처리할 빗물받이를 확인하세요.</div>`:""}
+  <div class="tiny" style="margin:0 2px 8px;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${LIVE?"var(--green)":"var(--gray)"};display:inline-block"></span>${LIVE?"실시간 · "+esc(SNAP_AT)+" 조회":"저장값 · "+esc(SNAP_AT)+" 기준"}</div>
   ${ban}
   <div class="card" style="background:var(--lblue)">
     <div class="row"><h3 style="color:var(--blue)">우리 동네 빗물받이</h3><span class="tiny">강남역 일대 ${DRAINS.length}곳</span></div>
     <div class="stats"><div class="stat"><b style="color:var(--red)">${bad}</b><span class="tiny">점검 필요</span></div><div class="stat"><b style="color:var(--blue)">${c.done}</b><span class="tiny">처리 완료</span></div><div class="stat"><b style="color:var(--gray)">${c.none}</b><span class="tiny">관측 없음</span></div></div>
     <button class="btn primary" style="margin:12px 0 0" id="goMap" type="button">지도에서 보기</button>
   </div>
-  <div class="card"><div class="row"><h3>하수관로 수위</h3><span class="tiny">21곳 · 관 높이 대비</span></div>
+  <div class="card"><div class="row"><h3>하수관로 수위</h3><span class="tiny">${sw.length}곳 · 관 높이 대비</span></div>
     ${sw.slice(0,3).map(s=>`<div style="margin-top:10px"><div class="row"><span>${esc(s.n)} <b>${s.v.toFixed(2)}m</b> <span class="tiny">/ ${s.h.toFixed(2)}m</span></span><span class="pill ${s.p>=80?"p-urgent":s.p>=60?"p-warn":"p-done"}">${s.p}%</span></div><div class="bar"><i style="width:${Math.min(100,s.p)}%;background:${s.p>=60?"var(--amber)":"var(--blue)"}"></i></div></div>`).join("")}
-    <details style="margin-top:8px"><summary class="tiny" style="cursor:pointer">21곳 모두 보기</summary><table>${sw.map(s=>`<tr><td>${esc(s.n)}</td><td class="n">${s.v.toFixed(2)} / ${s.h.toFixed(2)}m</td><td class="n">${s.p}%</td></tr>`).join("")}</table></details>
+    <details style="margin-top:8px"><summary class="tiny" style="cursor:pointer">${sw.length}곳 모두 보기</summary><table>${sw.map(s=>`<tr><td>${esc(s.n)}</td><td class="n">${s.v.toFixed(2)} / ${s.h.toFixed(2)}m</td><td class="n">${s.p}%</td></tr>`).join("")}</table></details>
   </div>
-  <div class="card"><div class="row"><h3>하천 수위</h3><span class="tiny">7곳</span></div><table>${RIVER.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1].toFixed(2)}m</td></tr>`).join("")}</table></div>
-  <div class="card"><div class="row"><h3>빗물펌프장</h3><span class="tiny">8곳</span></div><div style="margin-top:6px">가동 <span class="big">${run}</span> / ${tot}대</div>
+  <div class="card"><div class="row"><h3>하천 수위</h3><span class="tiny">${RIVER.length}곳</span></div><table>${RIVER.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1].toFixed(2)}m</td></tr>`).join("")}</table></div>
+  <div class="card"><div class="row"><h3>빗물펌프장</h3><span class="tiny">${PUMPS.length}곳</span></div><div style="margin-top:6px">가동 <span class="big">${run}</span> / ${tot}대</div>
     <details style="margin-top:6px"><summary class="tiny" style="cursor:pointer">펌프장별 보기</summary><table>${PUMPS.map(p=>`<tr><td>${esc(p[0])}</td><td class="n">내 ${p[1].toFixed(2)} · 외 ${p[2].toFixed(2)}m</td><td class="n">${p[3]}/${p[4]}대</td></tr>`).join("")}</table></details></div>
-  <div class="card"><div class="row"><h3>강우량</h3><span class="tiny">우량계 15곳</span></div><div style="margin-top:6px">금일 최대 <span class="big">${maxRain.toFixed(1)}</span> mm</div>
+  <div class="card"><div class="row"><h3>강우량</h3><span class="tiny">우량계 ${RAIN.length}곳</span></div><div style="margin-top:6px">금일 최대 <span class="big">${maxRain.toFixed(1)}</span> mm</div>
     <details style="margin-top:6px"><summary class="tiny" style="cursor:pointer">우량계별 보기</summary><table>${RAIN.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">금일 ${r[1].toFixed(1)}mm</td><td class="n">누계 ${r[2].toFixed(1)}</td></tr>`).join("")}</table></details></div>
-  <p class="note">관측값: 강남구 스마트 수방 알리미 화면 ${SNAP_AT} 기준(자동 갱신 아님). 하수관로 두 번째 값은 관 높이로 추정한 값입니다. 빗물받이 위치·번호·등급은 시제품용 예시입니다.</p>`;
+  <p class="note">${LIVE?`관측값: 강남구 스마트 수방 알리미에서 1분마다 받아옵니다 · ${SNAP_AT} 조회`:`관측값: 강남구 스마트 수방 알리미 화면 ${SNAP_AT} 기준 (실시간 연결 전 저장값)`}. 하수관로 두 번째 값은 관 높이로 추정한 값입니다. 빗물받이 위치·번호·등급은 시제품용 예시입니다.</p>`;
 }
 
 function mapSvg(sel){
@@ -399,7 +401,23 @@ document.addEventListener("toggle",e=>{if(e.target.id==="simBox")S.simOpen=e.tar
 
 // ---------------- 시작 ----------------
 loadLocal(); render(); route();
-let pulling={};
+let pulling={},liveBusy=false;
+async function liveLoad(){
+  if(liveBusy||!window.SB_URL)return; liveBusy=true;
+  try{
+    const r=await fetch(window.SB_URL+"/functions/v1/subang-live",{headers:{apikey:window.SB_KEY,Authorization:"Bearer "+window.SB_KEY}});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json(); const ok=a=>Array.isArray(a)&&a.length;
+    if(ok(j.pumps))PUMPS=j.pumps.filter(p=>p[1]!=null&&p[2]!=null).map(p=>[String(p[0]).replace(/펌프장$/,""),p[1],p[2],p[3]|0,p[4]|0]);
+    if(ok(j.sewer)){const H={};SEWER.forEach(s=>H[s[0]]=s[2]);const n=j.sewer.filter(s=>H[s[0]]&&s[1]!=null).map(s=>[s[0],s[1],H[s[0]]]);if(n.length)SEWER=n;}
+    if(ok(j.river))RIVER=j.river.filter(v=>v[1]!=null).map(v=>[String(v[0]).replace("턴천","탄천"),v[1]]);
+    if(ok(j.rain))RAIN=j.rain.filter(v=>v[1]!=null&&v[2]!=null).map(v=>[v[0],v[1],v[2]]);
+    const d=new Date(j.fetchedAt||Date.now()),z=n=>String(n).padStart(2,"0");
+    SNAP_AT=j.time?String(j.time).slice(0,16):`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
+    LIVE=Date.now();
+    if(S.tab==="home"&&!$("sheet").classList.contains("open"))render();
+  }catch(e){}finally{liveBusy=false;}
+}
 async function pull(tb){
   if(!db||pulling[tb])return; pulling[tb]=true;
   try{
@@ -415,6 +433,8 @@ async function pull(tb){
   pulling[tb]=false; render();
 }
 (async()=>{
+  liveLoad(); setInterval(liveLoad,60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)liveLoad();});
   const ok=window.supabase&&/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(window.SB_URL||"")&&(window.SB_KEY||"").length>20;
   if(!ok){S.loaded=true;render();return;}
   db=window.supabase.createClient(window.SB_URL,window.SB_KEY,{auth:{persistSession:false}});
